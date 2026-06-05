@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>어디아파? - 증상으로 찾는 병원</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      font-family: 'Noto Sans KR', sans-serif;
+      background: #F0FAFA;
+      overflow: hidden;
+    }
+
+    :root {
+      --primary: #009688;
+      --primary-light: #4CBFB5;
+      --primary-dark: #006D62;
+      --primary-bg: #E0F2F1;
+      --accent: #FF7043;
+      --text-main: #111827;
+      --text-sub: #6B7280;
+      --text-placeholder: #9CA3AF;
+      --bg: #F7FFFE;
+      --bg-card: #FFFFFF;
+      --border: #E5E7EB;
+      --danger: #EF4444;
+      --success: #10B981;
+      --topbar-h: 56px;
+      --nav-h: 64px;
+      --radius: 16px;
+      --shadow: 0 2px 12px rgba(0,150,136,0.10);
+    }
+
+    /* ===== APP SHELL ===== */
+    #app {
+      position: fixed; inset: 0;
+      max-width: 430px; margin: 0 auto;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      position: absolute; inset: 0;
+      display: none;
+      flex-direction: column;
+      background: var(--bg);
+      transition: opacity 0.25s ease;
+      opacity: 0;
+    }
+    .screen.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* ===== SCROLL BODY ===== */
+    .screen-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding-bottom: 80px;
+    }
+    .screen-body.no-nav { padding-bottom: 24px; }
+
+    /* ===== TOPBAR ===== */
+    .topbar {
+      height: var(--topbar-h);
+      display: flex; align-items: center;
+      padding: 0 16px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 8px;
+      z-index: 10;
+    }
+    .topbar-logo {
+      display: flex; align-items: center; gap: 6px;
+      font-weight: 700; font-size: 17px; color: var(--primary-dark);
+      cursor: pointer; flex: 1;
+    }
+    .topbar-icon {
+      width: 28px; height: 28px;
+      background: var(--primary-bg);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-icon svg { width: 20px; height: 20px; }
+    .topbar-menu, .topbar-bell, .topbar-back, .topbar-search, .topbar-profile, .topbar-close {
+      width: 36px; height: 36px;
+      border: none; background: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; color: var(--text-sub);
+      transition: background 0.2s;
+    }
+    .topbar-menu:hover, .topbar-bell:hover, .topbar-back:hover { background: var(--primary-bg); }
+    .topbar-menu span {
+      display: block; width: 18px; height: 2px;
+      background: var(--text-main);
+      position: relative;
+    }
+    .topbar-menu span::before, .topbar-menu span::after {
+      content: ''; position: absolute; left: 0;
+      width: 100%; height: 2px; background: var(--text-main);
+    }
+    .topbar-menu span::before { top: -5px; }
+    .topbar-menu span::after { top: 5px; }
+    .topbar-menu svg, .topbar-bell svg, .topbar-back svg,
+    .topbar-search svg, .topbar-profile svg, .topbar-close { width: 20px; height: 20px; }
+    .topbar-title {
+      flex: 1; text-align: center;
+      font-size: 17px; font-weight: 700; color: var(--text-main);
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    .bottom-nav {
+      height: var(--nav-h);
+      display: flex; align-items: stretch;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .nav-item {
+      flex: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 3px; border: none; background: none;
+      cursor: pointer; color: var(--text-placeholder);
+      font-size: 10px; font-family: inherit;
+      transition: color 0.2s;
+    }
+    .nav-item svg { width: 20px; height: 20px; }
+    .nav-item.active { color: var(--primary); }
+    .nav-item.nav-center {
+      flex: 1.2;
+      position: relative;
+    }
+    .nav-fab {
+      width: 48px; height: 48px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 0;
+      box-shadow: 0 4px 14px rgba(0,150,136,0.4);
+      transition: transform 0.2s;
+    }
+    .nav-fab:hover { transform: scale(1.08); }
+    .nav-fab svg { width: 22px; height: 22px; stroke: white; }
+    .nav-item.nav-center { color: var(--primary); }
+    .nav-item.nav-center span { margin-top: 4px; }
+
+    /* ===== STICKY BOTTOM ===== */
+    .sticky-bottom {
+      padding: 12px 20px 20px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .sticky-bottom.two-btn {
+      display: flex; gap: 10px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .btn-primary {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--primary);
+      color: white; border: none; border-radius: 12px;
+      font-family: inherit; font-size: 15px; font-weight: 700;
+      padding: 14px 20px; cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { background: #B0BEC5; cursor: not-allowed; }
+    .btn-primary svg { width: 16px; height: 16px; }
+    .btn-primary.btn-full { width: 100%; }
+    .btn-outline {
+      flex: 1; padding: 14px;
+      background: none; border: 2px solid var(--border);
+      border-radius: 12px; font-family: inherit;
+      font-size: 15px; font-weight: 600; color: var(--text-sub);
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary.in-two { flex: 2; }
+    .btn-text {
+      background: none; border: none;
+      color: var(--primary); font-family: inherit;
+      font-size: 13px; cursor: pointer; padding: 4px;
+    }
+    .btn-dashed {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 14px;
+      border: 2px dashed var(--border);
+      border-radius: 12px; background: none;
+      font-family: inherit; font-size: 14px; color: var(--text-sub);
+      cursor: pointer; margin: 8px 0;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-dashed:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-dashed svg { width: 16px; height: 16px; }
+    .btn-sm-outline {
+      padding: 5px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; background: none;
+      font-family: inherit; font-size: 12px;
+      color: var(--primary); cursor: pointer; margin-top: 6px;
+      transition: background 0.2s;
+    }
+    .btn-sm-outline:hover { background: var(--primary-bg); }
+    .btn-primary-sm {
+      display: inline-flex; align-items: center;
+      padding: 8px 18px; background: var(--primary);
+      color: white; border: none; border-radius: 8px;
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; margin-top: 12px;
+    }
+    .btn-reinput {
+      display: flex; align-items: center; gap: 4px;
+      padding: 6px 12px; border: 1.5px solid var(--border);
+      border-radius: 8px; background: none;
+      font-family: inherit; font-size: 12px; color: var(--text-sub);
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-reinput svg { width: 14px; height: 14px; }
+    .btn-verify {
+      padding: 0 16px; height: 44px;
+      background: var(--primary-bg); border: none;
+      border-radius: 8px; font-family: inherit;
+      font-size: 13px; font-weight: 600; color: var(--primary);
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn-res {
+      flex: 1; padding: 8px 0;
+      border: 1.5px solid var(--border); border-radius: 8px;
+      background: none; font-family: inherit;
+      font-size: 12px; color: var(--text-sub); cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .btn-res:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* ===== CARD ===== */
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    /* ===== CHIPS / TAGS ===== */
+    .chip {
+      padding: 6px 14px; border-radius: 20px;
+      background: var(--primary-bg); border: none;
+      font-family: inherit; font-size: 13px;
+      color: var(--primary-dark); cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .chip:hover { background: var(--primary-light); color: white; }
+    .tag {
+      display: inline-flex; padding: 3px 10px;
+      background: var(--primary-bg);
+      border-radius: 20px; font-size: 12px;
+      color: var(--primary-dark);
+    }
+    .tag-sm {
+      display: inline-flex; padding: 2px 8px;
+      background: #F3F4F6; border-radius: 4px;
+      font-size: 11px; color: var(--text-sub);
+    }
+    .tag-sm.open { background: #D1FAE5; color: #065F46; }
+    .tag-sm.closed { background: #FEE2E2; color: #991B1B; }
+    .ai-badge {
+      display: inline-block; padding: 4px 10px;
+      background: var(--primary); color: white;
+      border-radius: 6px; font-size: 11px; font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .ai-badge.ai-badge-done { background: var(--primary-dark); }
+    .filter-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 6px 14px; border: 1.5px solid var(--border);
+      border-radius: 20px; background: var(--bg-card);
+      font-family: inherit; font-size: 13px;
+      color: var(--text-sub); cursor: pointer;
+      white-space: nowrap; transition: all 0.2s;
+    }
+    .filter-chip svg { width: 8px; height: 5px; }
+    .filter-chip.active {
+      background: var(--primary); border-color: var(--primary);
+      color: white;
+    }
+
+    /* ===== SECTION HEADER ===== */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-header h3 { font-size: 15px; font-weight: 700; color: var(--text-main); }
+
+    /* ===== SEARCH BAR ===== */
+    .search-bar {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+    }
+    .search-bar:hover { border-color: var(--primary-light); }
+    .search-icon { width: 18px; height: 18px; color: var(--text-placeholder); flex-shrink: 0; }
+    .search-placeholder { font-size: 14px; color: var(--text-placeholder); }
+    .search-input-wrap {
+      position: relative; flex: 1;
+      display: flex; align-items: center;
+    }
+    .search-input-wrap .search-icon {
+      position: absolute; left: 12px;
+    }
+    .search-input {
+      width: 100%; padding: 10px 40px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--bg-card); font-family: inherit;
+      font-size: 14px; color: var(--text-main); outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+    .search-clear {
+      position: absolute; right: 12px;
+      background: none; border: none;
+      font-size: 14px; color: var(--text-placeholder);
+      cursor: pointer; padding: 4px;
+    }
+
+    /* ===== INPUT ===== */
+    .input-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .input-icon {
+      position: absolute; left: 12px;
+      width: 18px; height: 18px; pointer-events: none;
+    }
+    .input-wrap input {
+      width: 100%; padding: 12px 14px 12px 40px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--bg-card); font-family: inherit;
+      font-size: 14px; color: var(--text-main); outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-wrap input:focus { border-color: var(--primary); }
+    .input-wrap:not(:has(.input-icon)) input { padding-left: 14px; }
+
+    /* ===== FORM ===== */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block; font-size: 13px; font-weight: 600;
+      color: var(--text-main); margin-bottom: 6px;
+    }
+    .form-row { display: flex; gap: 12px; }
+    .form-group.half { flex: 1; }
+    .form-options {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .form-link { font-size: 13px; color: var(--primary); }
+    .input-phone { display: flex; gap: 8px; }
+    .checkbox-label {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; cursor: pointer; padding: 4px 0;
+    }
+    .checkbox-label input[type=checkbox] { accent-color: var(--primary); }
+    .gender-toggle { display: flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .gender-btn {
+      flex: 1; padding: 10px 0;
+      border: none; background: none;
+      font-family: inherit; font-size: 13px;
+      color: var(--text-sub); cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .gender-btn.active { background: var(--primary); color: white; }
+    .terms-group { margin: 16px 0; }
+    .terms-group hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+    .terms-link { margin-left: auto; font-size: 12px; color: var(--primary); }
+    .all-agree { font-weight: 600; }
+
+    /* ===== DIVIDER ===== */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+    .divider span { font-size: 12px; color: var(--text-placeholder); white-space: nowrap; }
+
+    /* ===========================
+       SCREEN: SPLASH
+    =========================== */
+    #screen-splash {
+      background: linear-gradient(160deg, #E0F7FA 0%, #B2DFDB 40%, #80CBC4 100%);
+      overflow: hidden;
+    }
+    .splash-bg {
+      position: absolute; inset: 0;
+      pointer-events: none;
+    }
+    .splash-bg::before {
+      content: '';
+      position: absolute;
+      width: 120vw; height: 120vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,255,255,0.7) 0%, rgba(76,191,181,0.4) 40%, transparent 70%);
+      top: -60vw; left: -10vw;
+    }
+    .splash-bg::after {
+      content: '';
+      position: absolute;
+      width: 80vw; height: 80vw;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,150,136,0.3) 0%, transparent 70%);
+      bottom: -20vw; right: -20vw;
+    }
+    .splash-content {
+      position: relative; z-index: 1;
+      flex: 1; display: flex; flex-direction: column;
+      justify-content: space-between;
+      padding: 80px 32px 48px;
+    }
+    .splash-logo { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .splash-icon {
+      width: 96px; height: 96px;
+      background: rgba(255,255,255,0.9);
+      border-radius: 28px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 32px rgba(0,150,136,0.25);
+    }
+    .splash-icon svg { width: 72px; height: 72px; }
+    .splash-title {
+      font-size: 40px; font-weight: 900;
+      color: var(--primary-dark);
+      letter-spacing: -1px;
+    }
+    .splash-subtitle {
+      font-size: 16px; color: var(--primary-dark);
+      text-align: center; line-height: 1.6; opacity: 0.8;
+    }
+    .splash-bottom { display: flex; flex-direction: column; gap: 14px; }
+    .splash-login-link { text-align: center; font-size: 14px; color: var(--primary-dark); opacity: 0.7; }
+    .splash-login-link a { color: var(--primary-dark); font-weight: 700; text-decoration: underline; }
+
+    /* ===========================
+       SCREEN: HOME
+    =========================== */
+    .home-greeting { padding: 20px 20px 8px; }
+    .home-date { font-size: 12px; color: var(--text-placeholder); margin-bottom: 4px; }
+    .home-heading { font-size: 24px; font-weight: 900; color: var(--text-main); }
+    .search-section { padding: 12px 20px; }
+    .quick-chips {
+      display: flex; gap: 8px; margin-top: 10px;
+      overflow-x: auto; padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .ai-banner { padding: 0 20px 16px; }
+    .ai-banner-inner {
+      padding: 18px 20px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: var(--radius);
+      display: flex; align-items: flex-start; gap: 12px;
+      position: relative; overflow: hidden;
+    }
+    .ai-banner-inner .ai-badge { background: rgba(255,255,255,0.2); flex-shrink: 0; }
+    .ai-banner-text { font-size: 15px; color: white; line-height: 1.5; flex: 1; }
+    .ai-banner-text strong { font-weight: 700; }
+    .ai-banner-icon { position: absolute; right: 12px; bottom: 0; opacity: 0.3; }
+    .ai-banner-icon svg { width: 80px; height: 80px; }
+    .recent-section { padding: 0 20px 16px; }
+    .recent-list { overflow: hidden; }
+    .recent-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .recent-item:last-child { border-bottom: none; }
+    .recent-item:hover { background: var(--primary-bg); }
+    .recent-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .recent-item span { flex: 1; font-size: 14px; color: var(--text-main); }
+    .recent-del {
+      background: none; border: none;
+      font-size: 16px; color: var(--text-placeholder);
+      cursor: pointer; padding: 2px 6px;
+    }
+    .keywords-section { padding: 0 20px 24px; }
+    .keywords-section h3 { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 10px;
+    }
+    .bento-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.2s;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    }
+    .bento-card:hover { transform: translateY(-2px); }
+    .bento-card.bento-wide {
+      grid-column: 1 / -1;
+      flex-direction: row; align-items: center;
+    }
+    .bento-wide-inner { display: flex; align-items: center; gap: 10px; flex: 1; }
+    svg.bento-arrow { width: 8px; height: 12px; flex-shrink: 0; }
+    .bento-icon {
+      width: 40px; height: 40px;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--primary-bg);
+      border-radius: 12px;
+      color: var(--primary-dark);
+      flex-shrink: 0;
+    }
+    .bento-icon svg { width: 22px; height: 22px; }
+    .bento-info strong { display: block; font-size: 14px; color: var(--text-main); }
+    .bento-info span { display: block; font-size: 11px; color: var(--text-placeholder); margin-top: 2px; }
+
+    /* ===========================
+       SCREEN: BODY SELECT
+    =========================== */
+    .section-title-area { padding: 24px 20px 8px; }
+    .section-title-area h2 { font-size: 22px; font-weight: 800; color: var(--text-main); margin-bottom: 6px; }
+    .section-title-area p { font-size: 14px; color: var(--text-sub); line-height: 1.5; }
+    .body-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 16px 20px;
+    }
+    .body-card {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      height: 110px;
+      padding: 10px 4px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      transition: all 0.2s;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center;
+    }
+    .body-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(255,255,255,0) 40%, rgba(255,255,255,0.95) 100%);
+      z-index: 1;
+    }
+    .body-card:hover {
+      border-color: var(--primary-light);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,150,136,0.15);
+    }
+    .body-card.selected {
+      border-color: var(--primary);
+    }
+    .body-card.selected::before {
+      background: linear-gradient(to bottom, rgba(0,150,136,0.2) 0%, rgba(255,255,255,0.95) 100%);
+    }
+    .body-card span:last-child {
+      position: relative; z-index: 2;
+      font-size: 13px; font-weight: 700; color: var(--text-main);
+      text-align: center;
+      margin-top: auto;
+    }
+    .body-card-icon {
+      position: relative; z-index: 2;
+      margin-bottom: auto;
+      margin-top: 8px;
+      color: rgba(255,255,255,0.9);
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+    }
+    .body-card-icon svg { width: 28px; height: 28px; stroke-width: 1.5; }
+
+    /* ===========================
+       SCREEN: SYMPTOM CHECK
+    =========================== */
+    .symptom-hero { padding: 20px 20px 12px; }
+    .symptom-hero h2 { font-size: 22px; font-weight: 800; margin: 8px 0 4px; }
+    .symptom-hero p { font-size: 13px; color: var(--text-sub); line-height: 1.5; }
+    .symptom-section { padding: 8px 20px 4px; }
+    .symptom-section-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 700; color: var(--text-main);
+      margin-bottom: 10px;
+    }
+    .symptom-section-title svg { width: 16px; height: 16px; color: var(--primary); }
+    .pain-value {
+      margin-left: auto;
+      font-size: 18px; font-weight: 900; color: var(--primary);
+    }
+    .symptom-type-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .symptom-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 6px;
+      border: 2px solid var(--border); border-radius: 12px;
+      background: var(--bg-card); font-family: inherit;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .symptom-btn:hover { border-color: var(--primary-light); }
+    .symptom-btn.selected { border-color: var(--primary); background: var(--primary-bg); }
+    .symptom-icon { width: 28px; height: 28px; color: var(--primary-dark); margin-bottom: 2px; }
+    .symptom-btn.selected .symptom-icon { color: var(--primary); }
+    .symptom-btn span:last-child { font-size: 11px; font-weight: 600; color: var(--text-main); }
+    .duration-grid { display: flex; gap: 8px; }
+    .duration-btn {
+      flex: 1; padding: 10px 0;
+      border: 2px solid var(--border); border-radius: 10px;
+      background: var(--bg-card); font-family: inherit;
+      font-size: 13px; font-weight: 600; color: var(--text-sub);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .duration-btn:hover { border-color: var(--primary-light); }
+    .duration-btn.selected { border-color: var(--primary); background: var(--primary-bg); color: var(--primary); }
+    .slider-section { padding-bottom: 12px; }
+    .slider-wrap { padding: 4px 0; }
+    .pain-slider {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px;
+      background: linear-gradient(to right, var(--primary) var(--val, 45%), var(--border) var(--val, 45%));
+      border-radius: 3px; outline: none; cursor: pointer;
+    }
+    .pain-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid white;
+      box-shadow: 0 2px 6px rgba(0,150,136,0.4);
+    }
+    .slider-labels {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--text-placeholder);
+      margin-top: 6px;
+    }
+    .symptom-textarea {
+      width: 100%; padding: 12px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--bg-card); font-family: inherit;
+      font-size: 14px; resize: none; height: 80px; outline: none;
+    }
+    .symptom-textarea:focus { border-color: var(--primary); }
+
+    /* ===========================
+       SCREEN: AI LOADING
+    =========================== */
+    #screen-ai-loading {
+      background: linear-gradient(160deg, #E0F7FA 0%, #FFFFFF 60%);
+      align-items: center; justify-content: center;
+    }
+    .loading-bg {
+      position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+    }
+    .loading-blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(60px);
+    }
+    .loading-blob-1 {
+      width: 300px; height: 300px;
+      background: rgba(0,150,136,0.15);
+      top: -50px; left: -50px;
+      animation: blobMove1 8s ease-in-out infinite;
+    }
+    .loading-blob-2 {
+      width: 250px; height: 250px;
+      background: rgba(128,203,196,0.2);
+      bottom: 0; right: -40px;
+      animation: blobMove2 10s ease-in-out infinite;
+    }
+    @keyframes blobMove1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(40px,30px)} }
+    @keyframes blobMove2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,-20px)} }
+    .loading-content {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 24px; padding: 40px 32px;
+      text-align: center;
+    }
+    .loading-circle { position: relative; }
+    .loading-ring { width: 140px; height: 140px; }
+    .ring-bg { stroke: #E0F2F1; }
+    .ring-progress {
+      stroke: var(--primary);
+      stroke-linecap: round;
+      transform: rotate(-90deg) scaleX(-1);
+      transform-origin: center;
+      transition: stroke-dashoffset 0.5s ease;
+    }
+    .loading-icon {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .loading-icon svg { width: 48px; height: 48px; }
+    .loading-text h2 { font-size: 22px; font-weight: 800; color: var(--text-main); }
+    .loading-text p { font-size: 14px; color: var(--text-sub); margin-top: 4px; }
+    .loading-checklist {
+      display: flex; flex-direction: column; gap: 12px;
+      width: 100%;
+    }
+    .check-item {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; color: var(--text-sub);
+    }
+    .check-icon { flex-shrink: 0; }
+    .check-icon svg { width: 20px; height: 20px; }
+    .check-icon.done svg circle { stroke: var(--primary); fill: var(--primary); }
+    .check-icon.done svg path { stroke: white; }
+    .cancel-btn { color: var(--text-placeholder); margin-top: 8px; }
+
+    /* ===========================
+       SCREEN: AI RESULT
+    =========================== */
+    .result-title-section { padding: 16px 20px 4px; }
+    .result-title-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+    .result-heading { font-size: 24px; font-weight: 900; color: var(--text-main); margin-top: 6px; }
+    .result-title-section > p { font-size: 13px; color: var(--text-sub); }
+    .ranking-section { padding: 12px 20px; }
+    .rank-first {
+      padding: 20px;
+      background: linear-gradient(135deg, #E0F7FA 0%, #B2EBF2 100%);
+      border: 2px solid var(--primary-light);
+      margin-bottom: 10px; position: relative;
+    }
+    .rank-badge {
+      display: inline-flex; padding: 3px 10px;
+      border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .rank-1st { background: var(--primary); color: white; }
+    .rank-2nd { background: #64B5F6; color: white; }
+    .rank-3rd { background: #A5D6A7; color: white; }
+    .rank-info { display: flex; align-items: center; gap: 14px; margin: 12px 0 8px; }
+    .rank-icon-wrap {
+      width: 52px; height: 52px;
+      background: white;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow);
+    }
+    .rank-icon-wrap.small { width: 40px; height: 40px; border-radius: 10px; }
+    .rank-icon { font-size: 26px; }
+    .rank-icon-wrap.small .rank-icon { font-size: 20px; }
+    .rank-detail h3 { font-size: 20px; font-weight: 800; color: var(--text-main); }
+    .rank-score { font-size: 13px; color: var(--primary-dark); font-weight: 600; }
+    .rank-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rank-row { display: flex; gap: 10px; }
+    .rank-second {
+      flex: 1; padding: 14px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .rank-second h4 { font-size: 15px; font-weight: 700; margin-top: 4px; }
+    .ai-advice {
+      margin: 0 20px 12px;
+      padding: 16px;
+    }
+    .advice-header {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .advice-icon { font-size: 22px; }
+    .advice-header h3 { font-size: 15px; font-weight: 700; }
+    .advice-text p { font-size: 13px; line-height: 1.7; color: var(--text-sub); margin-bottom: 6px; }
+    .disclaimer {
+      margin: 0 20px 12px; padding: 12px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+      background: #FFF5F5;
+    }
+    .disclaimer svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
+    .disclaimer p { font-size: 12px; color: #991B1B; line-height: 1.5; }
+    .map-preview {
+      margin: 0 20px 24px; padding: 14px 16px;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .map-preview:hover { background: var(--primary-bg); }
+    .map-preview-inner {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; color: var(--primary-dark); font-weight: 600;
+    }
+    .map-preview-inner svg { width: 20px; height: 20px; }
+
+    /* ===========================
+       SCREEN: NEARBY
+    =========================== */
+    .hospital-search-bar {
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .filter-chips {
+      display: flex; gap: 8px;
+      padding: 0 16px 12px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
+    .view-toggle { display: flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+    .toggle-btn {
+      padding: 8px 14px; border: none; background: none;
+      font-family: inherit; font-size: 13px; color: var(--text-sub);
+      cursor: pointer; transition: background 0.2s;
+    }
+    .toggle-btn.active { background: var(--primary); color: white; }
+    .map-section { margin: 0 16px 12px; overflow: hidden; position: relative; }
+    .map-placeholder { height: 180px; background: #E8F5F4; position: relative; overflow: hidden; }
+    .map-bg { position: absolute; inset: 0; }
+    .map-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,150,136,0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,150,136,0.1) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .map-marker {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .marker-dot {
+      width: 14px; height: 14px;
+      background: var(--primary); border-radius: 50%;
+      border: 3px solid white;
+      position: relative; z-index: 2;
+    }
+    .marker-ring {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px; height: 36px;
+      border: 2px solid var(--primary); border-radius: 50%;
+      opacity: 0.4;
+      animation: ping 1.5s ease-out infinite;
+    }
+    @keyframes ping { 0%{transform:translate(-50%,-50%) scale(0.8);opacity:0.6} 100%{transform:translate(-50%,-50%) scale(1.6);opacity:0} }
+    .map-pin {
+      position: absolute; font-size: 20px;
+      transform: translate(-50%, -50%);
+      cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+    }
+    .map-my-location {
+      position: absolute; bottom: 10px; right: 10px;
+      width: 36px; height: 36px;
+      background: white; border: none; border-radius: 8px;
+      box-shadow: var(--shadow); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--primary);
+    }
+    .map-my-location svg { width: 18px; height: 18px; }
+    .hospital-list-header { padding: 4px 20px 8px; }
+    .hospital-list-header h2 { font-size: 16px; font-weight: 700; }
+    .hospital-list { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 16px; }
+    .hospital-card {
+      padding: 14px; display: flex; gap: 14px;
+      cursor: pointer; transition: transform 0.2s;
+    }
+    .hospital-card:hover { transform: translateY(-1px); }
+    .hospital-thumb { flex-shrink: 0; }
+    .hospital-thumb-inner {
+      width: 60px; height: 60px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+    }
+    .hospital-1 { background: #E0F7FA; }
+    .hospital-2 { background: #FFF3E0; }
+    .hospital-3 { background: #F3E5F5; }
+    .hospital-info { flex: 1; min-width: 0; }
+    .hospital-info-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .hospital-dept-tag {
+      font-size: 11px; font-weight: 700;
+      color: var(--primary); background: var(--primary-bg);
+      padding: 2px 8px; border-radius: 4px;
+    }
+    .hospital-dist { font-size: 12px; color: var(--text-placeholder); }
+    .hospital-info h3 { font-size: 15px; font-weight: 700; color: var(--text-main); }
+    .hospital-info p { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+
+    /* ===========================
+       SCREEN: HOSPITAL DETAIL
+    =========================== */
+    .hospital-detail-hero { position: relative; overflow: hidden; }
+    .hospital-hero-bg {
+      height: 180px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hospital-hero-icon { font-size: 64px; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.2)); }
+    .hospital-hero-overlay {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 16px 20px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.6));
+    }
+    .hospital-hero-overlay h2 { font-size: 22px; font-weight: 900; color: white; }
+    .hospital-hero-overlay p { font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 2px; }
+    .hospital-actions { display: flex; gap: 8px; padding: 16px 20px; }
+    .hospital-action-btn {
+      flex: 1; padding: 10px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      background: var(--bg-card); font-family: inherit;
+      font-size: 11px; color: var(--text-sub); cursor: pointer;
+      transition: all 0.2s;
+    }
+    .hospital-action-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .hospital-action-btn svg { width: 20px; height: 20px; }
+    .hospital-info-section { padding: 0 20px; }
+    .hospital-info-card { margin-bottom: 12px; }
+    .info-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-row svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--primary); margin-top: 2px; }
+    .info-row-content label { display: block; font-size: 11px; color: var(--text-placeholder); margin-bottom: 2px; }
+    .info-row-content span { font-size: 14px; color: var(--text-main); }
+    .hours-detail { margin-top: 4px; }
+    .hours-row {
+      display: flex; justify-content: space-between;
+      font-size: 13px; padding: 2px 0;
+    }
+    .hours-row .open { color: var(--success); font-weight: 600; }
+    .hours-row .closed-text { color: var(--danger); }
+    .dept-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+
+    /* ===========================
+       SCREEN: MYPAGE
+    =========================== */
+    .mypage-profile {
+      padding: 24px 20px 16px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .profile-avatar {
+      width: 64px; height: 64px;
+      background: var(--primary-bg);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+    }
+    .profile-info { flex: 1; }
+    .profile-info h3 { font-size: 18px; font-weight: 700; }
+    .profile-info p { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+    .profile-edit-btn {
+      padding: 6px 14px; border: 1.5px solid var(--border);
+      border-radius: 8px; background: none;
+      font-family: inherit; font-size: 12px; color: var(--text-sub);
+      cursor: pointer;
+    }
+    .mypage-stats { display: flex; margin: 0 20px 16px; background: var(--bg-card); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+    .stat-item {
+      flex: 1; padding: 16px 0;
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      border-right: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-item:hover { background: var(--primary-bg); }
+    .stat-num { font-size: 22px; font-weight: 900; color: var(--primary); }
+    .stat-label { font-size: 11px; color: var(--text-sub); }
+    .mypage-section { padding: 0 20px 16px; }
+    .mypage-section .section-header { margin-bottom: 10px; }
+    .empty-state { padding: 28px 16px; text-align: center; }
+    .empty-icon { font-size: 40px; margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; color: var(--text-sub); line-height: 1.5; }
+    .reservation-card { padding: 16px; }
+    .res-hospital-info {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+    .res-icon { font-size: 28px; }
+    .res-status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .status-tag {
+      display: inline-flex; padding: 2px 8px;
+      background: #FFF3CD; color: #856404;
+      border-radius: 4px; font-size: 11px; font-weight: 700;
+    }
+    .res-distance { font-size: 12px; color: var(--text-placeholder); }
+    .res-hospital-info h4 { font-size: 15px; font-weight: 700; }
+    .res-date-grid {
+      display: flex; gap: 12px; margin-bottom: 12px;
+      background: var(--bg); border-radius: 8px; padding: 10px 12px;
+    }
+    .res-date-grid > div { flex: 1; }
+    .res-date-grid small { display: block; font-size: 10px; color: var(--text-placeholder); }
+    .res-date-grid strong { font-size: 14px; color: var(--text-main); }
+    .res-actions { display: flex; gap: 8px; }
+    .settings-list { overflow: hidden; }
+    .settings-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .settings-item:last-child { border-bottom: none; }
+    .settings-item:hover { background: var(--primary-bg); }
+    .settings-label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+    .settings-label svg { width: 18px; height: 18px; }
+    .settings-item > svg { width: 8px; height: 12px; }
+    .footer-info { padding: 12px 20px 24px; text-align: center; }
+    .footer-info p { font-size: 11px; color: var(--text-placeholder); margin-bottom: 4px; }
+    .footer-links { display: flex; justify-content: center; gap: 8px; }
+    .footer-links a { font-size: 11px; color: var(--text-placeholder); }
+    .footer-links span { color: var(--border); }
+
+    /* ===========================
+       SCREEN: LOGIN / REGISTER
+    =========================== */
+    .auth-hero { padding: 28px 24px 20px; }
+    .auth-hero h1 { font-size: 28px; font-weight: 900; color: var(--text-main); }
+    .auth-hero p { font-size: 14px; color: var(--text-sub); margin-top: 6px; }
+    .auth-form { padding: 0 24px; }
+    .social-login { display: flex; flex-direction: column; gap: 10px; padding: 0 24px 12px; }
+    .social-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 13px 20px; border: none; border-radius: 12px;
+      font-family: inherit; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .social-btn:hover { opacity: 0.9; }
+    .social-btn.kakao { background: #FEE500; color: #3C1E1E; }
+    .social-btn.naver { background: #03C75A; color: white; }
+    .social-icon { font-size: 18px; }
+    .auth-footer { text-align: center; font-size: 14px; color: var(--text-sub); padding: 16px 0 32px; }
+    .auth-footer a { color: var(--primary); font-weight: 700; }
+    .social-icons-row { display: flex; justify-content: center; gap: 14px; margin-bottom: 20px; }
+    .social-icon-btn {
+      width: 48px; height: 48px; border-radius: 50%;
+      border: 1.5px solid var(--border); background: var(--bg-card);
+      font-size: 22px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.2s;
+    }
+    .social-icon-btn:hover { border-color: var(--primary); }
+    .register-banner {
+      margin: 16px 24px 32px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .register-banner-text h3 { font-size: 16px; font-weight: 700; color: white; }
+    .register-banner-text p { font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 4px; }
+    .register-banner-icon { font-size: 36px; }
+
+    /* ===========================
+       SCREEN: SEARCH
+    =========================== */
+    .search-full-bar { padding: 12px 16px 8px; }
+    .search-recent-section, .search-nearby-section, .search-theme-section { padding: 0 16px 16px; }
+    .search-recent-section h3, .search-nearby-section h3, .search-theme-section h3 {
+      font-size: 15px; font-weight: 700; margin-bottom: 8px;
+    }
+    .recent-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .recent-tag {
+      padding: 6px 12px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border); border-radius: 20px;
+      font-size: 13px; color: var(--text-sub);
+      cursor: pointer; transition: border-color 0.2s;
+    }
+    .recent-tag:hover { border-color: var(--primary); color: var(--primary); }
+    .nearby-list { overflow: hidden; }
+    .nearby-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer; transition: background 0.15s;
+    }
+    .nearby-item:last-child { border-bottom: none; }
+    .nearby-item:hover { background: var(--primary-bg); }
+    .nearby-rank {
+      width: 24px; height: 24px;
+      background: var(--primary);
+      color: white; border-radius: 6px;
+      font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nearby-info { flex: 1; }
+    .nearby-info strong { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .nearby-tags { display: flex; gap: 6px; }
+    .theme-cards { display: flex; gap: 10px; }
+    .theme-card {
+      flex: 1; height: 80px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: 14px;
+      display: flex; align-items: flex-end; padding: 12px;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    .theme-card:hover { opacity: 0.9; }
+    .theme-card.theme-2 { background: linear-gradient(135deg, #FF8A65 0%, #E64A19 100%); }
+    .theme-label { font-size: 14px; font-weight: 700; color: white; }
+
+    /* ===== SLIDE IN ANIMATION ===== */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .screen.active { animation: slideIn 0.25s ease forwards; }
+    #screen-splash.active { animation: none; }
+
+    /* ===== CUSTOM MODAL ===== */
+    .modal-overlay {
+      position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 9999;
+      display: none; align-items: center; justify-content: center;
+      animation: fadeIn 0.2s ease forwards;
+    }
+    .modal-content {
+      background: #fff;
+      width: 300px;
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    .modal-icon { font-size: 32px; margin-bottom: 12px; }
+    .modal-title { font-size: 18px; font-weight: 800; color: var(--text-main); margin-bottom: 8px; line-height: 1.4; }
+    .modal-title small { font-size: 13px; color: var(--primary); font-weight: 700; }
+    .modal-desc { font-size: 14px; color: var(--text-sub); line-height: 1.5; margin-bottom: 20px; }
+    .modal-btn { border-radius: 12px; padding: 12px; font-weight: 700; }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== SPLASH ===== -->
+  <div id="screen-splash" class="screen active" style="align-items: center; justify-content: center; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 20px; z-index: 10;">
+      <img src="img/logo01.png" alt="어디아파 로고" style="width: 100px; height: auto; object-fit: contain; margin-bottom: 8px;" />
+      <h1 style="font-size: 38px; font-weight: 900; color: white; letter-spacing: -1.5px; margin: 0;">어디아파?</h1>
+      <p style="font-size: 15px; color: rgba(255,255,255,0.85); text-align: center; margin: 0; font-weight: 500; line-height: 1.5;">AI로 증상을 분석하고<br>주변 병원을 찾아보세요.</p>
+    </div>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <div id="screen-home" class="screen">
+    <header class="topbar">
+      <button class="topbar-menu" onclick="toggleMenu()">
+        <span></span>
+      </button>
+      <div class="topbar-logo" onclick="navigate('home')">
+        <div class="topbar-icon">
+          <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg>
+        </div>
+        <span>어디아파?</span>
+      </div>
+      <button class="topbar-bell" onclick="alert('알림이 없습니다.')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+    </header>
+    <div class="screen-body scroll">
+      <section class="home-greeting">
+        <p class="home-date" id="home-date"></p>
+        <h2 class="home-heading">어디가 아프세요?</h2>
+      </section>
+      <section class="search-section">
+        <div class="search-bar" onclick="document.getElementById('home-search-input').focus()">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="home-search-input" placeholder="증상이나 질병을 검색해보세요" style="flex: 1; border: none; background: transparent; font-family: inherit; font-size: 14px; color: var(--text-main); outline: none; width: 100%;" onkeydown="if(event.key === 'Enter') { var val = this.value.trim(); if(val) { startDiagnosis(val); } else { navigate('search'); } }" />
+          <button style="background: var(--primary); color: white; border: none; border-radius: 8px; padding: 6px 14px; font-weight: 700; font-size: 13px; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,150,136,0.2); margin-left: 4px;" onclick="event.stopPropagation(); var val = document.getElementById('home-search-input').value.trim(); if(val) { startDiagnosis(val); } else { navigate('search'); }">검색</button>
+        </div>
+        <div class="quick-chips">
+          <button class="chip" onclick="quickSearch('두통')">두통</button>
+          <button class="chip" onclick="quickSearch('발열')">발열</button>
+          <button class="chip" onclick="quickSearch('목통증')">목통증</button>
+          <button class="chip" onclick="quickSearch('기침')">기침</button>
+          <button class="chip" onclick="quickSearch('복통')">복통</button>
+        </div>
+      </section>
+      <section class="ai-banner">
+        <div class="ai-banner-inner">
+          <span class="ai-badge">AI 맞춤 추천</span>
+          <p class="ai-banner-text">환절기 면역력 관리가<br><strong>필요한 시기에요!</strong></p>
+          <div class="ai-banner-icon">
+            <svg viewBox="0 0 80 80" fill="none"><path d="M20 40 L30 30 L45 50 L55 35 L65 45" stroke="white" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+      </section>
+      <section class="recent-section">
+        <div class="section-header">
+          <h3>최근 검색어</h3>
+          <button class="btn-text" onclick="clearHistory()">전체 삭제</button>
+        </div>
+        <div class="recent-list card" id="recent-list">
+          <div class="recent-item" onclick="quickSearch('왼쪽 옆구리 통증')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span>왼쪽 옆구리 통증</span>
+            <button class="recent-del" onclick="event.stopPropagation()">×</button>
+          </div>
+          <div class="recent-item" onclick="quickSearch('사랑니 발치 후 식사')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span>사랑니 발치 후 식사</span>
+            <button class="recent-del" onclick="event.stopPropagation()">×</button>
+          </div>
+        </div>
+      </section>
+      <section class="keywords-section">
+        <h3>추천 검색 키워드</h3>
+        <div class="bento-grid">
+          <div class="bento-card" onclick="startDiagnosis('코막힘')">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/></svg>
+            </div>
+            <div class="bento-info"><strong>코막힘</strong><span>비염/축농증</span></div>
+          </div>
+          <div class="bento-card" onclick="startDiagnosis('인후통')">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/><path d="M11.5 6.5h1"/></svg>
+            </div>
+            <div class="bento-info"><strong>인후통</strong><span>목 부음/침 삼킬 때</span></div>
+          </div>
+          <div class="bento-card bento-wide" onclick="startDiagnosis('소화불량')">
+            <div class="bento-wide-inner">
+              <div class="bento-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+              </div>
+              <div class="bento-info"><strong>소화불량 &amp; 복통</strong><span>위장 장애 및 복부 불안감</span></div>
+            </div>
+            <svg class="bento-arrow" viewBox="0 0 8 12"><path d="M1 1l6 5-6 5" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+          </div>
+          <div class="bento-card" onclick="startDiagnosis('어지러움')">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </div>
+            <div class="bento-info"><strong>어지러움</strong><span>빈혈/이석증</span></div>
+          </div>
+          <div class="bento-card" onclick="startDiagnosis('가슴 통증')">
+            <div class="bento-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
+            </div>
+            <div class="bento-info"><strong>가슴 통증</strong><span>부정맥/심부전</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item active" onclick="navigate('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span>홈</span>
+      </button>
+      <button class="nav-item" onclick="navigate('body-select')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M12 8c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/><path d="M8 14v6"/><path d="M16 14v6"/></svg><span>AI 진단</span>
+      </button>
+      <button class="nav-item nav-center" onclick="navigate('nearby')">
+        <div class="nav-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span>병원찾기</span>
+      </button>
+      <button class="nav-item" onclick="navigate('mypage')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>마이페이지</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== BODY SELECT ===== -->
+  <div id="screen-body-select" class="screen">
+    <header class="topbar">
+      <button class="topbar-back" onclick="navigate('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="topbar-title">신체부위 선택</span>
+      <button class="topbar-search" onclick="navigate('search')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="section-title-area">
+        <h2>어디가 아프신가요?</h2>
+        <p>불편한 신체 부위를 선택해 주세요.<br>더 정확한 진단을 도와드릴게요.</p>
+      </div>
+      <div class="body-grid">
+        <div class="body-card" data-part="머리" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20head%20clinical%20profile%20anatomy%20medical%20scan%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+          <span>머리</span>
+        </div>
+        <div class="body-card" data-part="목" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20neck%20cervical%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
+          <span>목</span>
+        </div>
+        <div class="body-card" data-part="가슴" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20chest%20torso%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></div>
+          <span>가슴</span>
+        </div>
+        <div class="body-card" data-part="복부" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20stomach%20abdomen%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg></div>
+          <span>복부</span>
+        </div>
+        <div class="body-card" data-part="등" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20back%20spine%20anatomy%20therapeutic%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20"/><path d="M8 6h8"/><path d="M8 12h8"/><path d="M8 18h8"/></svg></div>
+          <span>등</span>
+        </div>
+        <div class="body-card" data-part="어깨" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20shoulder%20joint%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 8v12"/><path d="M20 8v12"/><path d="M4 8a8 8 0 0 1 16 0"/></svg></div>
+          <span>어깨</span>
+        </div>
+        <div class="body-card" data-part="팔/손" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20forearm%20wrist%20hand%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></div>
+          <span>팔/손</span>
+        </div>
+        <div class="body-card" data-part="다리/발" onclick="selectBodyPart(this)" style="background-image: url('https://image.pollinations.ai/prompt/human%20lower%20leg%20ankle%20foot%20anatomy%20medical%20blue%20clean%20background?width=400&height=400&nologo=true');">
+          <div class="body-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="16" r="4"/><path d="M12 2v10"/></svg></div>
+          <span>다리/발</span>
+        </div>
+      </div>
+      <div style="padding:0 20px">
+        <button class="btn-dashed" onclick="navigate('search')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m18.5 2.5 3 3L12 15l-4 1 1-4Z"/></svg>
+          텍스트로 직접 입력하기
+        </button>
+      </div>
+    </div>
+    <div class="sticky-bottom">
+      <button class="btn-primary btn-full" id="btn-next-body" onclick="navigate('symptom-check')" disabled>
+        다음 단계로
+        <svg viewBox="0 0 8 12" fill="none"><path d="M1 1l6 5-6 5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== SYMPTOM CHECK ===== -->
+  <div id="screen-symptom-check" class="screen">
+    <header class="topbar">
+      <button class="topbar-back" onclick="navigate('body-select')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="topbar-logo">
+        <div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div>
+        <span>어디아파?</span>
+      </div>
+      <button class="topbar-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="symptom-hero">
+        <span class="ai-badge" id="symptom-body-tag">부위 선택됨</span>
+        <h2>증상의 정도를<br>선택해주세요</h2>
+        <p>정확한 진단을 위해 현재 느끼시는 통증의 상태를 알려주세요.</p>
+      </div>
+      <section class="symptom-section">
+        <h3 class="symptom-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          증상 유형 선택
+        </h3>
+        <div class="symptom-type-grid">
+          <button class="symptom-btn" data-val="타는 듯한" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            <span>타는 듯한</span>
+          </button>
+          <button class="symptom-btn" data-val="찌르는 듯한" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>찌르는 듯한</span>
+          </button>
+          <button class="symptom-btn" data-val="묵직한" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+            <span>묵직한</span>
+          </button>
+          <button class="symptom-btn" data-val="쥐어짜는" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 15 6 6m-6-6v4m0-4h4M9 9 3 3m6 6V5m0 4H5"/></svg>
+            <span>쥐어짜는</span>
+          </button>
+          <button class="symptom-btn" data-val="두근거리는" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>두근거리는</span>
+          </button>
+          <button class="symptom-btn" data-val="시린 듯한" onclick="selectSymptom(this)">
+            <svg class="symptom-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/><path d="M12 2v20"/><path d="M2 12h20"/></svg>
+            <span>시린 듯한</span>
+          </button>
+        </div>
+      </section>
+      <section class="symptom-section">
+        <h3 class="symptom-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+          증상 지속 기간
+        </h3>
+        <div class="duration-grid">
+          <button class="duration-btn" data-val="오늘" onclick="selectDuration(this)">오늘</button>
+          <button class="duration-btn" data-val="2~3일" onclick="selectDuration(this)">2~3일</button>
+          <button class="duration-btn" data-val="1주일 이상" onclick="selectDuration(this)">1주일 이상</button>
+        </div>
+      </section>
+      <section class="symptom-section slider-section">
+        <h3 class="symptom-section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          통증 강도
+          <span class="pain-value" id="pain-display">5</span>
+        </h3>
+        <div class="slider-wrap">
+          <input type="range" min="1" max="10" value="5" class="pain-slider" id="pain-slider" oninput="updatePain(this.value)" />
+          <div class="slider-labels"><span>약함</span><span>중간</span><span>강함</span></div>
+        </div>
+      </section>
+      <section class="symptom-section" style="padding-bottom:24px">
+        <h3 class="symptom-section-title">추가 증상</h3>
+        <textarea class="symptom-textarea" id="extra-symptoms" placeholder="구토, 발열 등 다른 증상을 입력해주세요 (선택사항)"></textarea>
+      </section>
+    </div>
+    <div class="sticky-bottom two-btn">
+      <button class="btn-outline" onclick="navigate('body-select')">이전</button>
+      <button class="btn-primary in-two" onclick="startAnalysis()">다음</button>
+    </div>
+  </div>
+
+  <!-- ===== AI LOADING ===== -->
+  <div id="screen-ai-loading" class="screen">
+    <div class="loading-bg">
+      <div class="loading-blob loading-blob-1"></div>
+      <div class="loading-blob loading-blob-2"></div>
+    </div>
+    <div class="loading-content">
+      <div class="loading-circle">
+        <svg class="loading-ring" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="88" fill="none" stroke-width="8"/>
+          <circle class="ring-progress" cx="100" cy="100" r="88" fill="none" stroke-width="8" stroke-dasharray="553" stroke-dashoffset="553" id="ring-progress"/>
+        </svg>
+        <div class="loading-icon">
+          <svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" fill="#E0F2F0"/><path d="M12 20h16M20 12v16" stroke="#006D62" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+      <div class="loading-text">
+        <h2>AI 분석 중</h2>
+        <p id="loading-step">증상 데이터를 분석하고 있습니다</p>
+      </div>
+      <div class="loading-checklist">
+        <div class="check-item" id="check-1">
+          <div class="check-icon pending"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#9CA3AF" stroke-width="1.5"/></svg></div>
+          <span>증상 패턴 분석</span>
+        </div>
+        <div class="check-item" id="check-2">
+          <div class="check-icon pending"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#9CA3AF" stroke-width="1.5"/></svg></div>
+          <span>의료 데이터베이스 검색</span>
+        </div>
+        <div class="check-item" id="check-3">
+          <div class="check-icon pending"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="9" stroke="#9CA3AF" stroke-width="1.5"/></svg></div>
+          <span>진료과 추천 생성</span>
+        </div>
+      </div>
+      <button class="btn-text cancel-btn" onclick="navigate('body-select')">분석 취소</button>
+    </div>
+  </div>
+
+  <!-- ===== AI RESULT ===== -->
+  <div id="screen-ai-result" class="screen">
+    <header class="topbar">
+      <button class="topbar-back" onclick="navigate('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="topbar-logo"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <button class="topbar-profile" onclick="navigate('mypage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="result-title-section">
+        <div class="result-title-row">
+          <div><span class="ai-badge ai-badge-done">AI 분석 완료</span><h2 class="result-heading">AI 추천결과</h2></div>
+          <button class="btn-reinput" onclick="navigate('body-select')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.51"/></svg>다시 입력</button>
+        </div>
+        <p>입력하신 증상을 바탕으로 가장 적합한 진료과를 찾았습니다.</p>
+      </div>
+      <section class="ranking-section">
+        <div class="rank-first card" id="rank-1">
+          <div class="rank-badge rank-1st">1순위</div>
+          <div class="rank-info">
+            <div class="rank-icon-wrap"><div class="rank-icon">🏥</div></div>
+            <div class="rank-detail"><h3 id="result-dept-1">내과</h3><span class="rank-score" id="result-score-1">적합도 98%</span></div>
+          </div>
+          <div class="rank-tags" id="result-tags-1"><span class="tag">복통</span><span class="tag">소화불량</span><span class="tag">상복부 통증</span></div>
+        </div>
+        <div class="rank-row">
+          <div class="rank-second card" id="rank-2">
+            <span class="rank-badge rank-2nd">2순위</span>
+            <div class="rank-icon-wrap small"><div class="rank-icon">🦻</div></div>
+            <h4 id="result-dept-2">이비인후과</h4>
+            <span class="rank-score" id="result-score-2">적합도 74%</span>
+          </div>
+          <div class="rank-second card" id="rank-3">
+            <span class="rank-badge rank-3rd">3순위</span>
+            <div class="rank-icon-wrap small"><div class="rank-icon">🩺</div></div>
+            <h4 id="result-dept-3">가정의학과</h4>
+            <span class="rank-score" id="result-score-3">적합도 62%</span>
+          </div>
+        </div>
+      </section>
+      <section class="ai-advice card">
+        <div class="advice-header"><div class="advice-icon">🤖</div><h3>AI 맞춤 설명</h3></div>
+        <div class="advice-text" id="ai-advice-text">
+          <p>사용자님이 입력하신 증상은 위염이나 역류성 식도염의 전형적인 증상일 가능성이 높습니다.</p>
+          <p>가장 먼저 내과 전문의의 진료를 권장하며, 증상이 지속될 경우 위 내시경 검사가 필요할 수 있습니다.</p>
+        </div>
+      </section>
+      <div class="disclaimer card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        <p>본 서비스의 AI 추천은 의학적 진단이 아닙니다. 정확한 진단과 처방은 반드시 전문 의료진과 상담하시기 바랍니다.</p>
+      </div>
+      <div class="map-preview card" onclick="navigate('nearby')">
+        <div class="map-preview-inner">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#006D62" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>내 주변 1.2km 이내 병원 8곳</span>
+        </div>
+      </div>
+    </div>
+    <div class="sticky-bottom">
+      <button class="btn-primary btn-full" onclick="navigate('nearby')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        주변 병원 찾기
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== NEARBY ===== -->
+  <div id="screen-nearby" class="screen">
+    <header class="topbar">
+      <div class="topbar-logo" onclick="navigate('home')"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <button class="topbar-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="hospital-search-bar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="병원 이름, 진료과 검색" class="search-input" />
+        </div>
+        <div class="view-toggle">
+          <button class="toggle-btn active">목록</button>
+          <button class="toggle-btn">지도</button>
+        </div>
+      </div>
+      <div class="filter-chips">
+        <button class="filter-chip active">전체</button>
+        <button class="filter-chip">내과</button>
+        <button class="filter-chip">이비인후과</button>
+        <button class="filter-chip">정형외과</button>
+      </div>
+      <div class="map-section card">
+        <div class="map-placeholder">
+          <div class="map-bg">
+            <div class="map-grid"></div>
+            <div class="map-marker"><div class="marker-dot"></div><div class="marker-ring"></div></div>
+            <div class="map-pin" style="top:35%;left:40%"><svg viewBox="0 0 24 24" fill="white" stroke="var(--primary-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8 11h8"/><path d="M12 7v8"/></svg></div>
+            <div class="map-pin" style="top:55%;left:65%"><svg viewBox="0 0 24 24" fill="white" stroke="var(--primary-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8 11h8"/><path d="M12 7v8"/></svg></div>
+            <div class="map-pin" style="top:20%;left:70%"><svg viewBox="0 0 24 24" fill="white" stroke="var(--primary-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M8 11h8"/><path d="M12 7v8"/></svg></div>
+          </div>
+        </div>
+        <button class="map-my-location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+        </button>
+      </div>
+      <div class="hospital-list-header"><h2>내 주변 병원 12</h2></div>
+      <div class="hospital-list">
+        <div class="hospital-card card" onclick="openHospitalDetail(1)">
+          <div class="hospital-thumb"><div class="hospital-thumb-inner hospital-1"><svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dark)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;"><path d="M17 10c.7-.7 1.69 0 2.5 0a2.5 2.5 0 1 0 0-5 .5.5 0 0 1-.5-.5 2.5 2.5 0 1 0-5 0c0 .81.7 1.8 0 2.5l-7 7c-.7.7-1.69 0-2.5 0a2.5 2.5 0 0 0 0 5c0 .28.22.5.5.5a2.5 2.5 0 0 0 5 0c0-.81-.7-1.8 0-2.5Z"/></svg></div></div>
+          <div class="hospital-info">
+            <div class="hospital-info-top"><span class="hospital-dept-tag">정형외과</span><span class="hospital-dist">0.3km</span></div>
+            <h3>대전 정형외과의원</h3><p>허리통증 · 디스크 · 척추클리닉</p>
+            <button class="btn-sm-outline" onclick="event.stopPropagation();openHospitalDetail(1)">예약하기</button>
+          </div>
+        </div>
+        <div class="hospital-card card" onclick="openHospitalDetail(2)">
+          <div class="hospital-thumb"><div class="hospital-thumb-inner hospital-2"><svg viewBox="0 0 24 24" fill="none" stroke="#E65100" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div></div>
+          <div class="hospital-info">
+            <div class="hospital-info-top"><span class="hospital-dept-tag">신경외과</span><span class="hospital-dist">0.8km</span></div>
+            <h3>둔산 신경외과</h3><p>척추 통증 · 관절 치료 · 신경차단술</p>
+            <button class="btn-sm-outline" onclick="event.stopPropagation();openHospitalDetail(2)">예약하기</button>
+          </div>
+        </div>
+        <div class="hospital-card card" onclick="openHospitalDetail(3)">
+          <div class="hospital-thumb"><div class="hospital-thumb-inner hospital-3"><svg viewBox="0 0 24 24" fill="none" stroke="#6A1B9A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:32px;height:32px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg></div></div>
+          <div class="hospital-info">
+            <div class="hospital-info-top"><span class="hospital-dept-tag">재활의학</span><span class="hospital-dist">1.1km</span></div>
+            <h3>한빛 재활의학과</h3><p>도수치료 · 물리치료 · 자세교정</p>
+            <button class="btn-sm-outline" onclick="event.stopPropagation();openHospitalDetail(3)">예약하기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="navigate('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span>홈</span></button>
+      <button class="nav-item" onclick="navigate('body-select')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M12 8c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/><path d="M8 14v6"/><path d="M16 14v6"/></svg><span>AI 진단</span></button>
+      <button class="nav-item nav-center active" onclick="navigate('nearby')"><div class="nav-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span>병원찾기</span></button>
+      <button class="nav-item" onclick="navigate('mypage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>마이페이지</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== HOSPITAL DETAIL ===== -->
+  <div id="screen-hospital-detail" class="screen">
+    <header class="topbar">
+      <button class="topbar-back" onclick="navigate('nearby')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <span class="topbar-title">병원 상세</span>
+      <button class="topbar-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </header>
+    <div class="screen-body scroll no-nav">
+      <div class="hospital-detail-hero">
+        <div class="hospital-hero-bg" style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.5)), url('https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=800&q=80'); background-size: cover; background-position: center;"></div>
+        <div class="hospital-hero-overlay"><h2>대전 내과</h2><p>내과 · 소아과 · 이비인후과</p></div>
+      </div>
+      <div class="hospital-actions">
+        <button class="hospital-action-btn" onclick="alert('전화 기능은 앱에서 사용 가능합니다.')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72c.13 1 .39 1.97.75 2.91a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.94.36 1.91.62 2.91.75A2 2 0 0 1 22 16.92z"/></svg>전화</button>
+        <button class="hospital-action-btn" onclick="alert('길찾기 기능은 앱에서 사용 가능합니다.')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>길찾기</button>
+        <button class="hospital-action-btn" onclick="showReservationModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>예약</button>
+        <button class="hospital-action-btn" onclick="alert('찜 기능은 준비 중입니다.')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>찜</button>
+      </div>
+      <div class="hospital-info-section">
+        <div class="hospital-info-card card">
+          <div class="info-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div class="info-row-content"><label>주소</label><span>대전광역시 서구 둔산동 1234-5</span></div>
+          </div>
+          <div class="info-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72c.13 1 .39 1.97.75 2.91a2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.94.36 1.91.62 2.91.75A2 2 0 0 1 22 16.92z"/></svg>
+            <div class="info-row-content"><label>전화번호</label><span>042-1234-5678</span></div>
+          </div>
+          <div class="info-row">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <div class="info-row-content">
+              <label>진료시간</label>
+              <div class="hours-detail">
+                <div class="hours-row"><span>평일</span><span class="open">09:00 – 18:00</span></div>
+                <div class="hours-row"><span>토요일</span><span>09:00 – 13:00</span></div>
+                <div class="hours-row"><span>일요일/공휴일</span><span class="closed-text">휴진</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dept-chips">
+          <span class="tag">내과</span>
+          <span class="tag">소아과</span>
+          <span class="tag">이비인후과</span>
+          <span class="tag">건강검진</span>
+        </div>
+        <button class="btn-primary btn-full" onclick="showReservationModal()">예약하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MYPAGE ===== -->
+  <div id="screen-mypage" class="screen">
+    <header class="topbar">
+      <div class="topbar-logo"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <button class="topbar-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="mypage-profile">
+        <div class="profile-avatar">👤</div>
+        <div class="profile-info"><h3 id="profile-name">게스트</h3><p id="profile-email">로그인이 필요합니다</p></div>
+        <button class="profile-edit-btn" onclick="navigate('login')">로그인</button>
+      </div>
+      <div class="mypage-stats">
+        <div class="stat-item"><span class="stat-num">0</span><span class="stat-label">진단 횟수</span></div>
+        <div class="stat-item"><span class="stat-num">0</span><span class="stat-label">즐겨찾기</span></div>
+        <div class="stat-item"><span class="stat-num">0</span><span class="stat-label">예약 내역</span></div>
+      </div>
+      <section class="mypage-section">
+        <div class="section-header"><h3>최근 증상 진단</h3></div>
+        <div class="empty-state card"><div class="empty-icon">🏥</div><p>아직 진단 내역이 없어요.<br>증상을 입력해 보세요!</p><button class="btn-primary-sm" onclick="navigate('body-select')">증상 입력하기</button></div>
+      </section>
+      <section class="mypage-section">
+        <div class="section-header"><h3>예약 내역</h3></div>
+        <div class="reservation-card card">
+          <div class="res-hospital-info"><div class="res-icon">🏥</div><div><div class="res-status-row"><span class="status-tag">예정</span><span class="res-distance">0.3km</span></div><h4>대전 내과</h4></div></div>
+          <div class="res-date-grid"><div><small>진료 날짜</small><strong>-</strong></div><div><small>DATE &amp; TIME</small><strong>-</strong></div></div>
+          <div class="res-actions"><button class="btn-res">변경하기</button><button class="btn-res">취소하기</button><button class="btn-res">전화하기</button></div>
+        </div>
+      </section>
+      <section class="mypage-section">
+        <div class="settings-list card">
+          <div class="settings-item" onclick="alert('알림 설정은 준비 중입니다.')"><div class="settings-label"><svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span>알림 설정</span></div><svg viewBox="0 0 8 12"><path d="M1 1l6 5-6 5" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+          <div class="settings-item" onclick="navigate('login')"><div class="settings-label"><svg viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1"/></svg><span>로그아웃</span></div><svg viewBox="0 0 8 12"><path d="M1 1l6 5-6 5" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+          <div class="settings-item" onclick="alert('회원탈퇴 기능은 준비 중입니다.')"><div class="settings-label"><svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span style="color:#EF4444">회원 탈퇴</span></div><svg viewBox="0 0 8 12"><path d="M1 1l6 5-6 5" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+        </div>
+      </section>
+      <div class="footer-info"><p>신민하(Shin MinHa), SINCE 2026.04</p><div class="footer-links"><a href="#">이용약관</a><span>|</span><a href="#">개인정보처리방침</a></div></div>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="navigate('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span>홈</span></button>
+      <button class="nav-item" onclick="navigate('body-select')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M12 8c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/><path d="M8 14v6"/><path d="M16 14v6"/></svg><span>AI 진단</span></button>
+      <button class="nav-item nav-center" onclick="navigate('nearby')"><div class="nav-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span>병원찾기</span></button>
+      <button class="nav-item active" onclick="navigate('mypage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>마이페이지</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== LOGIN ===== -->
+  <div id="screen-login" class="screen">
+    <header class="topbar">
+      <div class="topbar-logo" onclick="navigate('splash')"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <button class="topbar-close" onclick="navigate('home')">✕</button>
+    </header>
+    <div class="screen-body scroll no-nav">
+      <div class="auth-hero"><h1>로그인</h1><p>건강한 일상의 시작, 지금 함께하세요.</p></div>
+      <div class="auth-form">
+        <div class="form-group"><label>아이디</label><div class="input-wrap"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input type="email" id="login-email" placeholder="아이디를 입력해주세요" /></div></div>
+        <div class="form-group"><label>비밀번호</label><div class="input-wrap"><svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input type="password" id="login-pw" placeholder="비밀번호를 입력해주세요" /></div></div>
+        <div class="form-options"><label class="checkbox-label"><input type="checkbox" id="remember-me" /><span>로그인 상태 유지</span></label><a href="#" class="form-link">비밀번호 찾기</a></div>
+        <button class="btn-primary btn-full" onclick="doLogin()">로그인</button>
+      </div>
+      <div class="divider"><span>또는</span></div>
+      <div class="social-login">
+        <button class="social-btn kakao" onclick="doSocialLogin('kakao')"><span class="social-icon">💛</span>카카오로 시작하기</button>
+        <button class="social-btn naver" onclick="doSocialLogin('naver')"><span class="social-icon" style="color:white;font-weight:900;font-size:14px">N</span>네이버로 시작하기</button>
+      </div>
+      <p class="auth-footer">계정이 없으신가요? <a href="#" onclick="navigate('register')">회원가입</a></p>
+    </div>
+  </div>
+
+  <!-- ===== REGISTER ===== -->
+  <div id="screen-register" class="screen">
+    <header class="topbar">
+      <button class="topbar-back" onclick="navigate('login')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <div class="topbar-logo"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <div></div>
+    </header>
+    <div class="screen-body scroll no-nav">
+      <div class="auth-hero"><h1>환영합니다!</h1><p>정확한 진단을 위해 회원정보를 입력해 주세요.</p></div>
+      <div class="auth-form">
+        <div class="form-group"><label>아이디 (이메일)</label><div class="input-wrap"><input type="email" id="reg-email" placeholder="example@care.com" /></div></div>
+        <div class="form-group"><label>비밀번호</label><div class="input-wrap"><input type="password" id="reg-pw" placeholder="8~16자 영문, 숫자 조합" /></div></div>
+        <div class="form-row">
+          <div class="form-group half"><label>이름</label><div class="input-wrap"><input type="text" id="reg-name" placeholder="홍길동" /></div></div>
+          <div class="form-group half"><label>성별</label><div class="gender-toggle"><button class="gender-btn active" id="gender-male" onclick="selectGender('male')">남성</button><button class="gender-btn" id="gender-female" onclick="selectGender('female')">여성</button></div></div>
+        </div>
+        <div class="form-group"><label>휴대폰 번호</label><div class="input-phone"><div class="input-wrap" style="flex:1"><input type="tel" id="reg-phone" placeholder="010-1234-5678" /></div><button class="btn-verify">인증</button></div></div>
+        <div class="divider"><span>또는 소셜 가입</span></div>
+        <div class="social-icons-row">
+          <button class="social-icon-btn kakao-sm" onclick="doSocialLogin('kakao')">💛</button>
+          <button class="social-icon-btn" onclick="doSocialLogin('google')">🔵</button>
+          <button class="social-icon-btn" onclick="doSocialLogin('apple')">⚫</button>
+        </div>
+        <div class="terms-group">
+          <label class="checkbox-label all-agree"><input type="checkbox" id="agree-all" onchange="toggleAllAgree(this)" /><span><strong>전체 동의</strong></span></label>
+          <hr />
+          <label class="checkbox-label"><input type="checkbox" id="agree-1" /><span>[필수] 이용약관 동의</span><a href="#" class="terms-link">보기</a></label>
+          <label class="checkbox-label"><input type="checkbox" id="agree-2" /><span>[필수] 개인정보 처리방침</span><a href="#" class="terms-link">보기</a></label>
+          <label class="checkbox-label"><input type="checkbox" id="agree-3" /><span>[선택] 마케팅 정보 수신 동의</span><a href="#" class="terms-link">보기</a></label>
+        </div>
+        <button class="btn-primary btn-full" onclick="doRegister()">회원가입 완료</button>
+        <p class="auth-footer">이미 계정이 있으신가요? <a href="#" onclick="navigate('login')">로그인</a></p>
+      </div>
+      <div class="register-banner">
+        <div class="register-banner-text"><h3>전문적인 건강 관리</h3><p>어디아파?와 함께 시작하세요.</p></div>
+        <span class="register-banner-icon">🏥</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SEARCH ===== -->
+  <div id="screen-search" class="screen">
+    <header class="topbar">
+      <div class="topbar-logo"><div class="topbar-icon"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#4CBFB5" opacity="0.4"/><rect x="14" y="8" width="4" height="16" rx="2" fill="white"/><rect x="8" y="14" width="16" height="4" rx="2" fill="white"/></svg></div><span>어디아파?</span></div>
+      <button class="topbar-bell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg></button>
+    </header>
+    <div class="screen-body scroll">
+      <div class="search-full-bar">
+        <div class="search-input-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" id="main-search-input" placeholder="병원명, 증상, 진료과 검색" class="search-input" onkeyup="handleSearch(event)" />
+          <button class="search-clear" onclick="clearSearch()">✕</button>
+        </div>
+      </div>
+      <section class="search-recent-section">
+        <div class="section-header"><h3>최근 검색어</h3><button class="btn-text" onclick="clearHistory()">전체 삭제</button></div>
+        <div class="recent-tags">
+          <span class="recent-tag" onclick="setSearch('왼쪽 옆구리 통증')">왼쪽 옆구리 통증 ×</span>
+          <span class="recent-tag" onclick="setSearch('사랑니 발치')">사랑니 발치 ×</span>
+          <span class="recent-tag" onclick="setSearch('두통')">두통 ×</span>
+        </div>
+      </section>
+      <section class="search-nearby-section">
+        <div class="section-header"><h3>내 주변 진료 가능</h3><small>현재 기준</small></div>
+        <div class="nearby-list card">
+          <div class="nearby-item" onclick="openHospitalDetail(1)"><span class="nearby-rank">1</span><div class="nearby-info"><strong>대전 정형외과의원</strong><div class="nearby-tags"><span class="tag-sm">정형외과</span><span class="tag-sm open">진료중</span></div></div></div>
+          <div class="nearby-item" onclick="openHospitalDetail(2)"><span class="nearby-rank">2</span><div class="nearby-info"><strong>둔산 신경외과</strong><div class="nearby-tags"><span class="tag-sm">신경외과</span><span class="tag-sm open">진료중</span></div></div></div>
+          <div class="nearby-item" onclick="openHospitalDetail(3)"><span class="nearby-rank">3</span><div class="nearby-info"><strong>한빛 재활의학과</strong><div class="nearby-tags"><span class="tag-sm">재활의학</span><span class="tag-sm closed">진료종료</span></div></div></div>
+        </div>
+      </section>
+      <section class="search-theme-section">
+        <h3>추천 테마 검색</h3>
+        <div class="theme-cards">
+          <div class="theme-card" onclick="startDiagnosis('감기/독감')"><span class="theme-label">감기/독감</span></div>
+          <div class="theme-card theme-2" onclick="startDiagnosis('만성피로')"><span class="theme-label">만성피로</span></div>
+        </div>
+      </section>
+    </div>
+    <nav class="bottom-nav">
+      <button class="nav-item" onclick="navigate('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg><span>홈</span></button>
+      <button class="nav-item" onclick="navigate('body-select')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/><path d="M12 8c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5z"/><path d="M8 14v6"/><path d="M16 14v6"/></svg><span>AI 진단</span></button>
+      <button class="nav-item nav-center" onclick="navigate('nearby')"><div class="nav-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div><span>병원찾기</span></button>
+      <button class="nav-item" onclick="navigate('mypage')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>마이페이지</span></button>
+    </nav>
+  </div>
+
+  <!-- ===== CUSTOM RESERVATION MODAL ===== -->
+  <div id="reservation-modal" class="modal-overlay" onclick="closeReservationModal(event)">
+    <div class="modal-content">
+      <div class="modal-icon">🎉</div>
+      <h3 class="modal-title">예약이 완료되었습니다!<br><small>(Beta 시연용)</small></h3>
+      <p class="modal-desc">진료과: 대전 내과<br>정상적으로 시연 경로가 완료되었습니다.<br>감사합니다.</p>
+      <button class="btn-primary btn-full modal-btn" onclick="closeReservationModal()">확인</button>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+  const hospitalsData = {
+    1: {
+      name: "대전 정형외과의원",
+      desc: "허리통증 · 디스크 · 척추클리닉",
+      tags: ["정형외과", "허리통증", "디스크", "척추클리닉"],
+      image: "https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=800&q=80",
+      modalText: "진료과: 대전 정형외과의원",
+      address: "대전광역시 서구 둔산동 1234-5",
+      phone: "042-1234-5678",
+      hoursHtml: `<div class="hours-row"><span>평일</span><span class="open">09:00 – 18:00</span></div><div class="hours-row"><span>토요일</span><span>09:00 – 13:00</span></div><div class="hours-row"><span>일요일/공휴일</span><span class="closed-text">휴진</span></div>`
+    },
+    2: {
+      name: "둔산 신경외과",
+      desc: "척추 통증 · 관절 치료 · 신경차단술",
+      tags: ["신경외과", "척추센터", "관절치료", "신경차단술"],
+      image: "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=800&q=80",
+      modalText: "진료과: 둔산 신경외과",
+      address: "대전광역시 서구 둔산동 1234-7, 럭키빌딩 4층",
+      phone: "042-1234-5679",
+      hoursHtml: `<div class="hours-row"><span>평일</span><span class="open">09:30 – 18:30</span></div><div class="hours-row"><span>토요일</span><span>09:30 – 14:00</span></div><div class="hours-row"><span>일요일/공휴일</span><span class="closed-text">휴진</span></div>`
+    },
+    3: {
+      name: "한빛 재활의학과",
+      desc: "도수치료 · 물리치료 · 자세교정",
+      tags: ["재활의학", "도수치료", "물리치료", "자세교정"],
+      image: "https://images.unsplash.com/photo-1586773860418-d37222d8fce3?auto=format&fit=crop&w=800&q=80",
+      modalText: "진료과: 한빛 재활의학과",
+      address: "대전광역시 서구 둔산동 1234-5",
+      phone: "042-1234-5678",
+      hoursHtml: `<div class="hours-row"><span>평일</span><span class="open">09:00 – 18:00</span></div><div class="hours-row"><span>토요일</span><span>09:00 – 13:00</span></div><div class="hours-row"><span>일요일/공휴일</span><span class="closed-text">휴진</span></div>`
+    }
+  };
+
+  function openHospitalDetail(id) {
+    const data = hospitalsData[id];
+    if (!data) return;
+    
+    document.querySelector('.hospital-hero-bg').style.backgroundImage = `linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.5)), url('${data.image}')`;
+    document.querySelector('.hospital-hero-overlay h2').innerText = data.name;
+    document.querySelector('.hospital-hero-overlay p').innerText = data.desc;
+    
+    const infoContents = document.querySelectorAll('.hospital-info-card .info-row-content');
+    if (infoContents.length >= 3) {
+      if (data.address) infoContents[0].querySelector('span').innerText = data.address;
+      if (data.phone) infoContents[1].querySelector('span').innerText = data.phone;
+      if (data.hoursHtml) {
+        const hoursContainer = infoContents[2].querySelector('.hours-detail');
+        if (hoursContainer) hoursContainer.innerHTML = data.hoursHtml;
+      }
+    }
+
+    const chipsContainer = document.querySelector('.hospital-info-section .dept-chips');
+    if (chipsContainer) {
+      chipsContainer.innerHTML = data.tags.map(tag => `<span class="tag">${tag}</span>`).join('');
+    }
+
+    const modalDesc = document.querySelector('#reservation-modal .modal-desc');
+    if (modalDesc) {
+      modalDesc.innerHTML = `${data.modalText}<br>정상적으로 시연 경로가 완료되었습니다.<br>감사합니다.`;
+    }
+
+    navigate('hospital-detail');
+  }
+
+  function showReservationModal() {
+    document.getElementById('reservation-modal').style.display = 'flex';
+  }
+  function closeReservationModal(e) {
+    if (e && e.target !== document.getElementById('reservation-modal')) return;
+    document.getElementById('reservation-modal').style.display = 'none';
+  }
+</script>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<script src="js/firebase.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
